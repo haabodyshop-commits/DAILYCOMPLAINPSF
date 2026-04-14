@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HAA — Complaint Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --ink:#0f1923;--ink2:#1e2d3d;--ink3:#334155;
+  --mid:#64748b;--muted:#94a3b8;--line:#e2e8f0;--bg:#f8fafc;--white:#fff;
+  --red:#e02424;--red-l:#fde8e8;--red-d:#9b1c1c;
+  --grn:#059669;--grn-l:#d1fae5;--grn-d:#065f46;
+  --amb:#d97706;--amb-l:#fef3c7;--amb-d:#92400e;
+  --blu:#1a56db;--blu-l:#eff6ff;--blu-d:#1447c0;
+  --pur:#7c3aed;--pur-l:#f3e8ff;
+  --r:10px;--rl:14px;
+  --sh:0 1px 4px rgba(0,0,0,.08);--shm:0 4px 16px rgba(0,0,0,.10);--shl:0 12px 40px rgba(0,0,0,.12);
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+
+/* ── TOPBAR ── */
+.topbar{background:var(--ink);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100}
+.tb-brand{display:flex;align-items:center;gap:10px}
+.tb-logo{width:32px;height:32px;background:var(--red);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.tb-name{font-size:14px;font-weight:800;color:#fff;letter-spacing:-.01em}
+.tb-sub{font-size:10px;color:#94a3b8;margin-top:1px}
+.tb-right{display:flex;gap:8px;align-items:center}
+.tb-badge{background:rgba(255,255,255,.1);border-radius:20px;padding:4px 12px;font-size:11px;color:#94a3b8;font-weight:500}
+
+/* ── LAYOUT ── */
+.layout{display:flex;gap:0;min-height:calc(100vh - 56px)}
+.sidebar{width:220px;background:var(--white);border-right:1px solid var(--line);padding:16px 0;flex-shrink:0;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto}
+.main{flex:1;padding:24px;min-width:0}
+
+/* ── SIDEBAR NAV ── */
+.nav-sec{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;padding:12px 18px 5px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 18px;cursor:pointer;font-size:13px;color:var(--mid);border-left:3px solid transparent;transition:all .15s;user-select:none;font-weight:500}
+.nav-item:hover{background:var(--bg);color:var(--ink)}
+.nav-item.active{background:#fff2f2;color:var(--red);border-left-color:var(--red);font-weight:700}
+.nav-icon{font-size:15px;width:18px;text-align:center}
+.nav-count{margin-left:auto;background:var(--red);color:#fff;border-radius:20px;padding:1px 7px;font-size:10px;font-weight:700;min-width:20px;text-align:center}
+.nav-count.grn{background:var(--grn)}
+.nav-count.amb{background:var(--amb)}
+
+/* ── PAGE ── */
+.page{display:none}.page.active{display:block}
+
+/* ── STATS ── */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:22px}
+.stat-card{background:var(--white);border:1px solid var(--line);border-radius:var(--rl);padding:16px 18px;box-shadow:var(--sh)}
+.stat-label{font-size:10.5px;color:var(--mid);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.stat-val{font-size:28px;font-weight:800;margin:5px 0 2px;letter-spacing:-.02em}
+.stat-sub{font-size:11px;color:var(--muted)}
+
+/* ── SECTION HEADER ── */
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px}
+.sec-title{font-size:16px;font-weight:800;color:var(--ink);letter-spacing:-.02em}
+.sec-sub{font-size:12px;color:var(--muted);margin-top:2px;font-weight:400}
+
+/* ── FORM ── */
+.form-card{background:var(--white);border:1px solid var(--line);border-radius:var(--rl);box-shadow:var(--sh);overflow:hidden}
+.form-hdr{background:linear-gradient(135deg,var(--ink) 0%,var(--ink2) 100%);padding:22px 24px;position:relative;overflow:hidden}
+.form-hdr::after{content:'🚗';position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:48px;opacity:.1}
+.form-hdr h2{font-size:17px;font-weight:800;color:#fff;letter-spacing:-.02em}
+.form-hdr p{font-size:12px;color:#94a3b8;margin-top:4px}
+.form-body{padding:24px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.form-row.full{grid-template-columns:1fr}
+.form-row.three{grid-template-columns:1fr 1fr 1fr}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group label{font-size:11.5px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.04em}
+.form-group label span{color:var(--red);margin-left:2px}
+.form-group input,.form-group select,.form-group textarea{
+  padding:10px 13px;border:1.5px solid var(--line);border-radius:var(--r);
+  font-size:13.5px;color:var(--ink);font-family:'DM Sans',sans-serif;
+  background:var(--white);outline:none;transition:border-color .15s,box-shadow .15s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{
+  border-color:var(--red);box-shadow:0 0 0 3px rgba(224,36,36,.08)}
+.form-group textarea{resize:vertical;min-height:90px;line-height:1.5}
+.form-group select{cursor:pointer}
+.required-hint{font-size:10.5px;color:var(--muted);margin-bottom:18px}
+
+/* ── PRIORITY SELECTOR ── */
+.priority-row{display:flex;gap:8px}
+.pri-opt{flex:1;border:1.5px solid var(--line);border-radius:var(--r);padding:9px 12px;cursor:pointer;text-align:center;transition:all .15s;font-size:12px;font-weight:600;background:#fff}
+.pri-opt:hover{border-color:var(--mid)}
+.pri-opt.sel-low{border-color:var(--grn);background:var(--grn-l);color:var(--grn-d)}
+.pri-opt.sel-medium{border-color:var(--amb);background:var(--amb-l);color:var(--amb-d)}
+.pri-opt.sel-high{border-color:var(--red);background:var(--red-l);color:var(--red-d)}
+
+/* ── WA PREVIEW ── */
+.wa-preview{background:#e8fdf0;border:1.5px solid #25D366;border-radius:var(--r);padding:14px 16px;margin-top:18px;position:relative}
+.wa-preview-label{font-size:10px;font-weight:800;color:#128c7e;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;display:flex;align-items:center;gap:5px}
+.wa-msg{font-size:12.5px;color:#111;line-height:1.7;white-space:pre-wrap;font-family:'DM Mono',monospace}
+.wa-send-btn{display:inline-flex;align-items:center;gap:7px;background:#25D366;color:#fff;border:none;border-radius:var(--r);padding:10px 18px;font-size:13px;font-weight:700;cursor:pointer;margin-top:12px;font-family:'DM Sans',sans-serif;transition:background .15s}
+.wa-send-btn:hover{background:#1da851}
+
+/* ── SUBMIT BTN ── */
+.submit-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:var(--red);color:#fff;border:none;border-radius:var(--r);padding:13px;font-size:14px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;transition:background .15s;margin-top:4px}
+.submit-btn:hover{background:var(--red-d)}
+.form-actions{display:flex;gap:10px;margin-top:20px}
+.reset-btn{flex:1;background:var(--bg);color:var(--mid);border:1.5px solid var(--line);border-radius:var(--r);padding:13px;font-size:13px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s}
+.reset-btn:hover{background:var(--line)}
+
+/* ── COMPLAINT CARDS ── */
+.filter-bar{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;align-items:center}
+.filter-bar input,.filter-bar select{padding:9px 12px;border:1.5px solid var(--line);border-radius:var(--r);font-size:13px;background:#fff;color:var(--ink);outline:none;font-family:'DM Sans',sans-serif;transition:border-color .15s}
+.filter-bar input:focus,.filter-bar select:focus{border-color:var(--red)}
+.filter-bar input{flex:1;min-width:160px}
+
+.comp-list{display:flex;flex-direction:column;gap:12px}
+.comp-card{background:var(--white);border:1px solid var(--line);border-radius:var(--rl);box-shadow:var(--sh);overflow:hidden;transition:box-shadow .15s}
+.comp-card:hover{box-shadow:var(--shm)}
+.comp-card.resolved{opacity:.75;border-color:var(--grn);border-left:4px solid var(--grn)}
+.comp-card.open{border-left:4px solid var(--red)}
+.comp-card.in-progress{border-left:4px solid var(--amb)}
+.comp-top{display:flex;align-items:flex-start;justify-content:space-between;padding:16px 18px;gap:12px;flex-wrap:wrap}
+.comp-info{}
+.comp-id{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.05em;font-family:'DM Mono',monospace}
+.comp-name{font-size:15px;font-weight:800;color:var(--ink);margin-top:3px;letter-spacing:-.01em}
+.comp-meta{font-size:12px;color:var(--mid);margin-top:3px;display:flex;flex-wrap:wrap;gap:10px}
+.comp-meta span{display:flex;align-items:center;gap:4px}
+.comp-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0}
+.status-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 11px;border-radius:20px;font-size:11.5px;font-weight:700}
+.sb-open{background:var(--red-l);color:var(--red-d)}
+.sb-progress{background:var(--amb-l);color:var(--amb-d)}
+.sb-resolved{background:var(--grn-l);color:var(--grn-d)}
+.pri-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 9px;border-radius:20px;font-size:10.5px;font-weight:700}
+.pb-high{background:#fde8e8;color:#9b1c1c}
+.pb-medium{background:var(--amb-l);color:var(--amb-d)}
+.pb-low{background:var(--grn-l);color:var(--grn-d)}
+.comp-body{padding:0 18px 14px;border-top:1px solid var(--bg)}
+.comp-complaint{background:var(--bg);border-radius:8px;padding:11px 14px;margin:12px 0 10px;font-size:13px;color:var(--ink3);line-height:1.6;border-left:3px solid var(--red)}
+.comp-complaint strong{color:var(--ink);font-size:11px;text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:4px}
+.comp-note{background:#f0fdf4;border-radius:8px;padding:10px 14px;margin:8px 0;font-size:12.5px;color:var(--grn-d);border-left:3px solid var(--grn);display:none}
+.comp-note.show{display:block}
+.comp-note strong{font-size:11px;text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:4px}
+.action-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:var(--r);font-size:12px;font-weight:700;cursor:pointer;border:1.5px solid transparent;transition:all .15s;font-family:'DM Sans',sans-serif;white-space:nowrap}
+.btn-red{background:var(--red);color:#fff;border-color:var(--red)}.btn-red:hover{background:var(--red-d)}
+.btn-grn{background:var(--grn);color:#fff;border-color:var(--grn)}.btn-grn:hover{background:var(--grn-d)}
+.btn-amb{background:var(--amb);color:#fff;border-color:var(--amb)}.btn-amb:hover{background:var(--amb-d)}
+.btn-out{background:#fff;color:var(--ink3);border-color:var(--line)}.btn-out:hover{background:var(--bg)}
+.btn-wa{background:#25D366;color:#fff;border-color:#25D366}.btn-wa:hover{background:#1da851}
+.btn-xs{padding:5px 10px;font-size:11px}
+
+/* ── RESOLVE FORM ── */
+.resolve-form{background:var(--bg);border-radius:var(--r);padding:12px 14px;margin-top:10px;display:none}
+.resolve-form.show{display:block}
+.resolve-form textarea{width:100%;padding:9px 12px;border:1.5px solid var(--line);border-radius:var(--r);font-size:13px;font-family:'DM Sans',sans-serif;resize:none;height:70px;outline:none}
+.resolve-form textarea:focus{border-color:var(--grn)}
+.rf-row{display:flex;gap:8px;margin-top:8px}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:22px;right:22px;background:var(--ink);color:#fff;padding:11px 18px;border-radius:var(--r);font-size:13px;font-weight:600;z-index:500;transform:translateY(80px);opacity:0;transition:all .25s;display:flex;align-items:center;gap:8px;box-shadow:var(--shl);max-width:300px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.grn{background:var(--grn)}
+
+/* ── MODAL ── */
+.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(2px)}
+.modal-ov.open{display:flex}
+.modal{background:#fff;border-radius:var(--rl);width:100%;max-width:560px;max-height:88vh;overflow-y:auto;box-shadow:var(--shl)}
+.modal-hdr{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;z-index:1}
+.modal-title{font-size:15px;font-weight:800;letter-spacing:-.01em}
+.modal-close{width:28px;height:28px;border-radius:50%;border:none;background:var(--bg);cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;color:var(--mid)}
+.modal-close:hover{background:var(--line)}
+.modal-body{padding:20px}
+
+/* ── DETAIL GRID ── */
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.detail-item{background:var(--bg);border-radius:var(--r);padding:10px 12px;border:1px solid var(--line)}
+.detail-item .dk{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+.detail-item .dv{font-size:13px;color:var(--ink);font-weight:600}
+
+/* ── TIMELINE ── */
+.timeline{margin-top:16px}
+.tl-item{display:flex;gap:12px;margin-bottom:14px;position:relative}
+.tl-dot{width:10px;height:10px;border-radius:50%;background:var(--red);flex-shrink:0;margin-top:4px}
+.tl-dot.grn{background:var(--grn)}
+.tl-dot.amb{background:var(--amb)}
+.tl-line{position:absolute;left:4px;top:14px;bottom:-14px;width:2px;background:var(--line)}
+.tl-content{flex:1}
+.tl-title{font-size:12.5px;font-weight:700;color:var(--ink)}
+.tl-time{font-size:10.5px;color:var(--muted);margin-top:1px}
+.tl-note{font-size:12px;color:var(--mid);margin-top:4px;line-height:1.5}
+
+/* ── EMPTY ── */
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-icon{font-size:48px;margin-bottom:14px}
+.empty h3{font-size:16px;font-weight:700;color:var(--ink3);margin-bottom:6px}
+.empty p{font-size:13px}
+
+/* ── PRINT ── */
+@media print{
+  .sidebar,.topbar,.action-row,.filter-bar,.form-actions,.no-print{display:none!important}
+  .main{padding:0}.comp-card{break-inside:avoid;border:1px solid #ccc;margin-bottom:10px}
+}
+
+/* ── MOBILE ── */
+@media(max-width:768px){
+  .sidebar{display:none}
+  .main{padding:14px}
+  .form-row{grid-template-columns:1fr}
+  .form-row.three{grid-template-columns:1fr}
+  .stats-row{grid-template-columns:1fr 1fr}
+  .detail-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="tb-brand">
+    <div class="tb-logo">🚗</div>
+    <div>
+      <div class="tb-name">Hindustan Auto Agency</div>
+      <div class="tb-sub">Complaint Management Portal · Bokaro</div>
+    </div>
+  </div>
+  <div class="tb-right">
+    <div class="tb-badge" id="tb-open-count">0 Open</div>
+    <div class="tb-badge" id="tb-date"></div>
+  </div>
+</div>
+
+<div class="layout">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="nav-sec">Complaints</div>
+  <div class="nav-item active" data-page="new"><span class="nav-icon">📝</span>New Complaint</div>
+  <div class="nav-item" data-page="all"><span class="nav-icon">📋</span>All Complaints <span class="nav-count" id="nc-all">0</span></div>
+  <div class="nav-item" data-page="open"><span class="nav-icon">🔴</span>Open <span class="nav-count" id="nc-open">0</span></div>
+  <div class="nav-item" data-page="progress"><span class="nav-icon">🟡</span>In Progress <span class="nav-count amb" id="nc-prog">0</span></div>
+  <div class="nav-item" data-page="resolved"><span class="nav-icon">✅</span>Resolved <span class="nav-count grn" id="nc-res">0</span></div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- ══ NEW COMPLAINT PAGE ══ -->
+  <div class="page active" id="page-new">
+    <div class="sec-hdr">
+      <div>
+        <div class="sec-title">📝 Register New Complaint</div>
+        <div class="sec-sub">Fill all details below — WhatsApp message will auto-generate</div>
+      </div>
+    </div>
+    <div class="form-card">
+      <div class="form-hdr">
+        <h2>Customer Complaint Form</h2>
+        <p>HAA Bokaro — Maruti Suzuki Authorized Dealer</p>
+      </div>
+      <div class="form-body">
+        <p class="required-hint">Fields marked <span style="color:var(--red)">*</span> are required</p>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Customer Name <span>*</span></label>
+            <input type="text" id="f-name" placeholder="e.g. Mr. Maneesh Lal">
+          </div>
+          <div class="form-group">
+            <label>Registration No. <span>*</span></label>
+            <input type="text" id="f-reg" placeholder="e.g. JH09BK5803" oninput="this.value=this.value.toUpperCase()">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Vehicle Model <span>*</span></label>
+            <input type="text" id="f-model" placeholder="e.g. Alto K10">
+          </div>
+          <div class="form-group">
+            <label>Contact Number <span>*</span></label>
+            <input type="tel" id="f-contact" placeholder="e.g. 7004522030" maxlength="10">
+          </div>
+        </div>
+
+        <div class="form-row three">
+          <div class="form-group">
+            <label>Service Type <span>*</span></label>
+            <select id="f-svctype">
+              <option value="">— Select —</option>
+              <option>Body Repair</option>
+              <option>Quick Body Repair</option>
+              <option>PMS</option>
+              <option>M.O.S</option>
+              <option>Repeat Work</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Service Advisor <span>*</span></label>
+            <select id="f-advisor">
+              <option value="">— Select —</option>
+              <option>Sanjay Rajak</option>
+              <option>Bhola Kumar Mahto</option>
+              <option>Abhijeet</option>
+              <option>Ritik</option>
+              <option>Ganesh</option>
+              <option>Uday</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Date <span>*</span></label>
+            <input type="date" id="f-date">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>JC Number</label>
+            <input type="text" id="f-jcno" placeholder="e.g. JC-24-001234" oninput="this.value=this.value.toUpperCase();updatePreview()">
+          </div>
+          <div class="form-group">
+            <label>Date of Delivery</label>
+            <input type="date" id="f-delivery" onchange="updatePreview()">
+          </div>
+        </div>
+
+
+            <textarea id="f-complaint" placeholder="Describe the complaint in detail..." oninput="updatePreview()"></textarea>
+          </div>
+        </div>
+
+        <div class="form-row full">
+          <div class="form-group">
+            <label>Customer's Additional Note / Location Issue</label>
+            <textarea id="f-note" placeholder="e.g. Customer bol rahe hain gomia mein ho jayega, Bokaro dur padta hai..." rows="2" oninput="updatePreview()"></textarea>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Priority Level</label>
+            <div class="priority-row" id="priorityRow">
+              <div class="pri-opt sel-low" onclick="setPriority('Low')">🟢 Low</div>
+              <div class="pri-opt" onclick="setPriority('Medium')">🟡 Medium</div>
+              <div class="pri-opt" onclick="setPriority('High')">🔴 High</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Channel</label>
+            <select id="f-channel">
+              <option value="Arena">Arena</option>
+              <option value="Nexa">Nexa</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- WA PREVIEW -->
+        <div class="wa-preview" id="waPreview">
+          <div class="wa-preview-label">💬 WhatsApp Message Preview</div>
+          <div class="wa-msg" id="waMsg">Fill form above to preview message...</div>
+        </div>
+
+        <div class="form-actions">
+          <button class="reset-btn" onclick="resetForm()">↺ Reset</button>
+          <button class="submit-btn" style="flex:3" onclick="submitComplaint()">📋 Register Complaint</button>
+        </div>
+        <div style="margin-top:12px">
+          <button class="wa-send-btn no-print" id="waSendBtn" onclick="sendWhatsApp()" style="width:100%;justify-content:center">
+            Register & Send to HAA Group
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ ALL / OPEN / PROGRESS / RESOLVED PAGES ══ -->
+  <div class="page" id="page-all">   <div id="list-all"></div></div>
+  <div class="page" id="page-open">  <div id="list-open"></div></div>
+  <div class="page" id="page-progress"><div id="list-progress"></div></div>
+  <div class="page" id="page-resolved"><div id="list-resolved"></div></div>
+
+</div><!-- end main -->
+</div><!-- end layout -->
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span id="toastTxt">Saved!</span></div>
+
+<!-- MODAL (Detail View) -->
+<div class="modal-ov" id="modal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span class="modal-title" id="modalTitle">Complaint Detail</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════
+let complaints = [];
+let selectedPriority = 'Low';
+let editingId = null;
+
+// ══════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  // Set today's date
+  document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('tb-date').textContent = new Date().toLocaleDateString('en-IN', {day:'numeric',month:'short',year:'numeric'});
+
+  // Load from localStorage
+  loadComplaints();
+  updateNavCounts();
+  updateTopbar();
+
+  // Wire up nav
+  document.querySelectorAll('.nav-item[data-page]').forEach(el => {
+    el.addEventListener('click', () => showPage(el.dataset.page));
+  });
+
+  // Input listeners for preview
+  ['f-name','f-reg','f-model','f-contact','f-svctype','f-advisor','f-date','f-jcno','f-delivery','f-complaint','f-note'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', updatePreview);
+    if (el) el.addEventListener('change', updatePreview);
+  });
+
+  updatePreview();
+});
+
+// ══════════════════════════════════════════════════════
+// STORAGE
+// ══════════════════════════════════════════════════════
+function loadComplaints() {
+  try { complaints = JSON.parse(localStorage.getItem('haa_complaints') || '[]'); } catch(e) { complaints = []; }
+}
+function saveComplaints() {
+  localStorage.setItem('haa_complaints', JSON.stringify(complaints));
+}
+
+// ══════════════════════════════════════════════════════
+// PRIORITY
+// ══════════════════════════════════════════════════════
+function setPriority(p) {
+  selectedPriority = p;
+  document.querySelectorAll('.pri-opt').forEach(el => {
+    el.className = 'pri-opt';
+    if ((p==='Low'&&el.textContent.includes('Low'))||(p==='Medium'&&el.textContent.includes('Medium'))||(p==='High'&&el.textContent.includes('High'))) {
+      el.classList.add('sel-' + p.toLowerCase());
+    }
+  });
+}
+
+// ══════════════════════════════════════════════════════
+// WA PREVIEW
+// ══════════════════════════════════════════════════════
+function buildWAMessage(data) {
+  const dateStr = data.date ? new Date(data.date).toLocaleDateString('en-IN', {day:'2-digit',month:'2-digit',year:'2-digit'}) : '—';
+  const deliveryStr = data.delivery ? new Date(data.delivery).toLocaleDateString('en-IN', {day:'2-digit',month:'2-digit',year:'2-digit'}) : '—';
+  let msg = `*Name*        : ${data.name||'—'}\n`;
+  msg += `*Reg No*      : ${data.reg||'—'}\n`;
+  msg += `*Model*       : ${data.model||'—'}\n`;
+  msg += `*Contact*     : ${data.contact||'—'}\n`;
+  msg += `*Service*     : ${data.svctype||'—'}\n`;
+  msg += `*Advisor*     : ${data.advisor||'—'}\n`;
+  if (data.jcno) msg += `*JC Number*   : ${data.jcno}\n`;
+  msg += `*Date*        : ${dateStr}\n`;
+  if (data.delivery) msg += `*Delivery*    : ${deliveryStr}\n`;
+  msg += `━━━━━━━━━━━━━━━━━━\n`;
+  msg += `*Complaint*:\n${data.complaint||'—'}\n`;
+  if (data.note && data.note.trim()) {
+    msg += `\n*Note*:\n${data.note}\n`;
+  }
+  msg += `━━━━━━━━━━━━━━━━━━`;
+  return msg;
+}
+
+function updatePreview() {
+  const data = getFormData();
+  const msg = buildWAMessage(data);
+  document.getElementById('waMsg').textContent = msg;
+}
+
+function getFormData() {
+  return {
+    name: document.getElementById('f-name').value.trim(),
+    reg: document.getElementById('f-reg').value.trim(),
+    model: document.getElementById('f-model').value.trim(),
+    contact: document.getElementById('f-contact').value.trim(),
+    svctype: document.getElementById('f-svctype').value,
+    advisor: document.getElementById('f-advisor').value,
+    date: document.getElementById('f-date').value,
+    jcno: document.getElementById('f-jcno').value.trim(),
+    delivery: document.getElementById('f-delivery').value,
+    complaint: document.getElementById('f-complaint').value.trim(),
+    note: document.getElementById('f-note').value.trim(),
+    priority: selectedPriority,
+    channel: document.getElementById('f-channel').value,
+  };
+}
+
+// ══════════════════════════════════════════════════════
+// SUBMIT
+// ══════════════════════════════════════════════════════
+function submitComplaint(andSendWA = false) {
+  const data = getFormData();
+  if (!data.name || !data.reg || !data.contact || !data.complaint || !data.svctype || !data.advisor) {
+    showToast('⚠️ Please fill all required fields!', false);
+    return null;
+  }
+
+  const id = 'CMP-' + Date.now().toString().slice(-6);
+  const now = new Date();
+  const comp = {
+    id,
+    ...data,
+    status: 'open',
+    createdAt: now.toISOString(),
+    createdDisplay: now.toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric'}) + ' ' + now.toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'}),
+    timeline: [{ event: 'Complaint Registered', time: now.toISOString(), note: 'Complaint logged by admin.' }],
+    resolveNote: ''
+  };
+
+  complaints.unshift(comp);
+  saveComplaints();
+  updateNavCounts();
+  updateTopbar();
+  showToast('✅ Complaint registered!', true);
+
+  if (andSendWA) {
+    const msg = buildWAMessage(comp);
+    window.open('https://web.whatsapp.com/send?phone=919204796102&text=' + encodeURIComponent(msg), '_blank');
+  }
+
+  resetForm();
+  return comp;
+}
+
+function sendWhatsApp() { submitComplaint(true); }
+
+function resetForm() {
+  ['f-name','f-reg','f-model','f-contact','f-complaint','f-note','f-jcno'].forEach(id => {
+    const el = document.getElementById(id); if(el) el.value = '';
+  });
+  ['f-svctype','f-advisor','f-channel'].forEach(id => {
+    const el = document.getElementById(id); if(el) el.value = '';
+  });
+  document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('f-delivery').value = '';
+  setPriority('Low');
+  updatePreview();
+}
+
+// ══════════════════════════════════════════════════════
+// PAGE RENDERING
+// ══════════════════════════════════════════════════════
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const pg = document.getElementById('page-' + page);
+  if (pg) pg.classList.add('active');
+  const ni = document.querySelector(`.nav-item[data-page="${page}"]`);
+  if (ni) ni.classList.add('active');
+  if (page !== 'new') renderList(page);
+}
+
+function renderList(page) {
+  const containerId = 'list-' + page;
+  const el = document.getElementById(containerId);
+  if (!el) return;
+
+  const filterMap = { all: null, open: 'open', progress: 'in-progress', resolved: 'resolved' };
+  const statusFilter = filterMap[page];
+
+  el.innerHTML = `
+    <div class="sec-hdr">
+      <div>
+        <div class="sec-title">${pageTitle(page)}</div>
+        <div class="sec-sub">${pageSubtitle(page)}</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-out no-print" onclick="exportPage('${page}')">📊 Export Excel</button>
+        <button class="btn btn-out no-print" onclick="window.print()">🖨️ Print</button>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <input type="text" id="search-${page}" placeholder="🔍 Search name, reg, model..." oninput="filterAndRender('${page}')">
+      ${page==='all'?`<select id="sf-status-${page}" onchange="filterAndRender('${page}')">
+        <option value="">All Status</option>
+        <option value="open">Open</option>
+        <option value="in-progress">In Progress</option>
+        <option value="resolved">Resolved</option>
+      </select>`:''}
+      <select id="sf-priority-${page}" onchange="filterAndRender('${page}')">
+        <option value="">All Priority</option>
+        <option value="High">High 🔴</option>
+        <option value="Medium">Medium 🟡</option>
+        <option value="Low">Low 🟢</option>
+      </select>
+      <select id="sf-svctype-${page}" onchange="filterAndRender('${page}')">
+        <option value="">All Service Types</option>
+        <option>Body Repair</option>
+        <option>Quick Body Repair</option>
+        <option>PMS</option>
+        <option>M.O.S</option>
+        <option>Repeat Work</option>
+      </select>
+      <select id="sf-advisor-${page}" onchange="filterAndRender('${page}')">
+        <option value="">All Advisors</option>
+        <option>Sanjay Rajak</option>
+        <option>Bhola Kumar Mahto</option>
+        <option>Abhijeet</option>
+        <option>Ritik</option>
+        <option>Ganesh</option>
+        <option>Uday</option>
+      </select>
+      <select id="sf-sort-${page}" onchange="filterAndRender('${page}')">
+        <option value="newest">Newest First</option>
+        <option value="oldest">Oldest First</option>
+        <option value="high">High Priority First</option>
+      </select>
+    </div>
+    <div class="comp-list" id="cards-${page}"></div>`;
+
+  filterAndRender(page, statusFilter);
+}
+
+function filterAndRender(page, forceStatus) {
+  const q = (document.getElementById('search-' + page)?.value || '').toLowerCase().trim();
+  const stEl = document.getElementById('sf-status-' + page);
+  const status = forceStatus || (stEl ? stEl.value : null) || null;
+  const priority = document.getElementById('sf-priority-' + page)?.value || '';
+  const svctype = document.getElementById('sf-svctype-' + page)?.value || '';
+  const advisor = document.getElementById('sf-advisor-' + page)?.value || '';
+  const sort = document.getElementById('sf-sort-' + page)?.value || 'newest';
+
+  let list = [...complaints];
+  if (page === 'open') list = list.filter(c => c.status === 'open');
+  else if (page === 'progress') list = list.filter(c => c.status === 'in-progress');
+  else if (page === 'resolved') list = list.filter(c => c.status === 'resolved');
+  else if (status) list = list.filter(c => c.status === status);
+
+  if (q) list = list.filter(c => [c.name,c.reg,c.model,c.contact,c.complaint,c.advisor,c.jcno].some(v => String(v||'').toLowerCase().includes(q)));
+  if (priority) list = list.filter(c => c.priority === priority);
+  if (svctype) list = list.filter(c => c.svctype === svctype);
+  if (advisor) list = list.filter(c => c.advisor === advisor);
+
+  if (sort === 'oldest') list.sort((a,b) => a.createdAt.localeCompare(b.createdAt));
+  else if (sort === 'high') list.sort((a,b) => {const o={High:0,Medium:1,Low:2}; return (o[a.priority]||2)-(o[b.priority]||2);});
+  else list.sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+
+  const el = document.getElementById('cards-' + page);
+  if (!el) return;
+  if (!list.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><h3>No complaints found</h3><p>Try changing filters or register a new complaint.</p></div>`;
+    return;
+  }
+  el.innerHTML = list.map(c => renderCard(c)).join('');
+}
+
+function renderCard(c) {
+  const stLabel = {open:'🔴 Open','in-progress':'🟡 In Progress',resolved:'✅ Resolved'}[c.status]||c.status;
+  const stClass = {open:'sb-open','in-progress':'sb-progress',resolved:'sb-resolved'}[c.status]||'sb-open';
+  const cardClass = {open:'open','in-progress':'in-progress',resolved:'resolved'}[c.status]||'open';
+  const priClass = {High:'pb-high',Medium:'pb-medium',Low:'pb-low'}[c.priority]||'pb-low';
+  const dateStr = c.date ? new Date(c.date + 'T00:00:00').toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'2-digit'}) : '—';
+
+  return `<div class="comp-card ${cardClass}" id="card-${c.id}">
+    <div class="comp-top">
+      <div class="comp-info">
+        <div class="comp-id">${c.channel||'Arena'}</div>
+        <div class="comp-name">${c.name}</div>
+        <div class="comp-meta">
+          <span>🚗 ${c.model}</span>
+          <span>📋 ${c.reg}</span>
+          <span>📞 ${c.contact}</span>
+          <span>👨‍🔧 ${c.advisor}</span>
+          <span>📅 ${dateStr}</span>
+          <span>🔧 ${c.svctype}</span>
+          ${c.jcno ? `<span>📄 ${c.jcno}</span>` : ''}
+        </div>
+      </div>
+      <div class="comp-right">
+        <span class="status-badge ${stClass}">${stLabel}</span>
+        <span class="pri-badge ${priClass}">${c.priority} Priority</span>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:3px">${c.createdDisplay}</div>
+      </div>
+    </div>
+    <div class="comp-body">
+      <div class="comp-complaint">
+        <strong>📝 Complaint</strong>
+        ${c.complaint}
+      </div>
+      ${c.note ? `<div class="comp-complaint" style="border-left-color:var(--amb);background:#fef9f0">
+        <strong>💬 Additional Note</strong>${c.note}
+      </div>` : ''}
+      ${c.resolveNote ? `<div class="comp-note show">
+        <strong>✅ Resolution Note</strong>${c.resolveNote}
+      </div>` : ''}
+
+      <div class="action-row">
+        <button class="btn btn-out" onclick="openDetail('${c.id}')">📊 Details</button>
+        <button class="btn btn-wa" onclick="resendWA('${c.id}')">💬 WhatsApp</button>
+        ${c.status !== 'in-progress' && c.status !== 'resolved' ? `<button class="btn btn-amb" onclick="setProgress('${c.id}')">🟡 In Progress</button>` : ''}
+        ${c.status !== 'resolved' ? `<button class="btn btn-grn" onclick="showResolveForm('${c.id}')">✅ Resolve</button>` : ''}
+        ${c.status === 'resolved' ? `<button class="btn btn-out" onclick="reopenComplaint('${c.id}')">↩ Reopen</button>` : ''}
+        <button class="btn btn-out btn-xs" onclick="deleteComplaint('${c.id}')" style="margin-left:auto;color:var(--red);border-color:var(--red-l)">🗑️</button>
+      </div>
+
+      <div class="resolve-form" id="rf-${c.id}">
+        <textarea id="rn-${c.id}" placeholder="Describe how the complaint was resolved..."></textarea>
+        <div class="rf-row">
+          <button class="btn btn-grn" onclick="resolveComplaint('${c.id}')">✅ Mark as Resolved</button>
+          <button class="btn btn-out" onclick="document.getElementById('rf-${c.id}').classList.remove('show')">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════════════════
+// ACTIONS
+// ══════════════════════════════════════════════════════
+function setProgress(id) {
+  const c = complaints.find(x => x.id === id);
+  if (!c) return;
+  c.status = 'in-progress';
+  c.timeline.push({ event: 'Marked In-Progress', time: new Date().toISOString(), note: 'Complaint is being worked on.' });
+  saveComplaints();
+  updateNavCounts(); updateTopbar();
+  showToast('🟡 Marked as In Progress', false);
+  rerenderCurrentPage();
+}
+
+function showResolveForm(id) {
+  document.getElementById('rf-' + id)?.classList.toggle('show');
+}
+
+function resolveComplaint(id) {
+  const c = complaints.find(x => x.id === id);
+  if (!c) return;
+  const note = document.getElementById('rn-' + id)?.value.trim() || '';
+  c.status = 'resolved';
+  c.resolveNote = note;
+  c.resolvedAt = new Date().toISOString();
+  c.timeline.push({ event: 'Complaint Resolved ✅', time: new Date().toISOString(), note: note || 'Marked resolved by admin.' });
+  saveComplaints();
+  updateNavCounts(); updateTopbar();
+  showToast('✅ Complaint Resolved!', true);
+  rerenderCurrentPage();
+}
+
+function reopenComplaint(id) {
+  const c = complaints.find(x => x.id === id);
+  if (!c) return;
+  c.status = 'open';
+  c.resolveNote = '';
+  c.timeline.push({ event: 'Complaint Reopened', time: new Date().toISOString(), note: 'Reopened by admin.' });
+  saveComplaints();
+  updateNavCounts(); updateTopbar();
+  showToast('↩ Complaint Reopened', false);
+  rerenderCurrentPage();
+}
+
+function deleteComplaint(id) {
+  if (!confirm('Delete this complaint? This cannot be undone.')) return;
+  complaints = complaints.filter(c => c.id !== id);
+  saveComplaints();
+  updateNavCounts(); updateTopbar();
+  showToast('🗑️ Deleted', false);
+  rerenderCurrentPage();
+}
+
+function resendWA(id) {
+  const c = complaints.find(x => x.id === id);
+  if (!c) return;
+  const msg = buildWAMessage(c);
+  window.open('https://web.whatsapp.com/send?phone=919204796102&text=' + encodeURIComponent(msg), '_blank');
+}
+
+function rerenderCurrentPage() {
+  const active = document.querySelector('.page.active');
+  if (!active) return;
+  const page = active.id.replace('page-','');
+  if (page !== 'new') renderList(page);
+}
+
+// ══════════════════════════════════════════════════════
+// DETAIL MODAL
+// ══════════════════════════════════════════════════════
+function openDetail(id) {
+  const c = complaints.find(x => x.id === id);
+  if (!c) return;
+  const stLabel = {open:'🔴 Open','in-progress':'🟡 In Progress',resolved:'✅ Resolved'}[c.status]||c.status;
+  const dateStr = c.date ? new Date(c.date + 'T00:00:00').toLocaleDateString('en-IN', {day:'2-digit',month:'long',year:'numeric'}) : '—';
+
+  document.getElementById('modalTitle').textContent = c.name;
+  document.getElementById('modalBody').innerHTML = `
+    <div class="detail-grid">
+      ${[['Customer',c.name],['Reg No.',c.reg],['Model',c.model],['Contact',c.contact],
+         ['Service Type',c.svctype],['Advisor',c.advisor],['JC Number',c.jcno||'—'],
+         ['Date',dateStr],['Date of Delivery',c.delivery ? new Date(c.delivery+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'}) : '—'],
+         ['Channel',c.channel||'Arena'],['Priority',c.priority],['Status',stLabel],
+         ['Registered',c.createdDisplay],['Resolved',c.resolvedAt?new Date(c.resolvedAt).toLocaleDateString('en-IN'):'—']
+        ].map(([k,v])=>`<div class="detail-item"><div class="dk">${k}</div><div class="dv">${v||'—'}</div></div>`).join('')}
+    </div>
+    <div style="background:var(--bg);border-radius:var(--r);padding:12px 14px;border-left:3px solid var(--red);margin-bottom:12px">
+      <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:5px">📝 Complaint</div>
+      <div style="font-size:13px;color:var(--ink);line-height:1.6">${c.complaint}</div>
+    </div>
+    ${c.note?`<div style="background:#fef9f0;border-radius:var(--r);padding:12px 14px;border-left:3px solid var(--amb);margin-bottom:12px">
+      <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:5px">💬 Note</div>
+      <div style="font-size:13px;color:var(--ink);line-height:1.6">${c.note}</div></div>`:''}
+    ${c.resolveNote?`<div style="background:var(--grn-l);border-radius:var(--r);padding:12px 14px;border-left:3px solid var(--grn);margin-bottom:12px">
+      <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:5px">✅ Resolution</div>
+      <div style="font-size:13px;color:var(--grn-d);line-height:1.6">${c.resolveNote}</div></div>`:''}
+
+    <div style="font-size:12px;font-weight:700;color:var(--ink3);margin:14px 0 8px;text-transform:uppercase;letter-spacing:.04em">📜 Activity Timeline</div>
+    <div class="timeline">
+      ${c.timeline.map((t, i) => {
+        const isLast = i === c.timeline.length - 1;
+        const dotClass = t.event.includes('Resolved') ? 'grn' : t.event.includes('Progress') ? 'amb' : '';
+        return `<div class="tl-item">
+          ${!isLast ? `<div class="tl-line"></div>` : ''}
+          <div class="tl-dot ${dotClass}"></div>
+          <div class="tl-content">
+            <div class="tl-title">${t.event}</div>
+            <div class="tl-time">${new Date(t.time).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})} · ${new Date(t.time).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</div>
+            ${t.note?`<div class="tl-note">${t.note}</div>`:''}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-wa" onclick="resendWA('${c.id}');closeModal()">💬 Send WhatsApp</button>
+      <button class="btn btn-out" onclick="closeModal()">Close</button>
+    </div>`;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+document.getElementById('modal').addEventListener('click', e => { if (e.target.id==='modal') closeModal(); });
+
+// ══════════════════════════════════════════════════════
+// COUNTS & TOPBAR
+// ══════════════════════════════════════════════════════
+function updateNavCounts() {
+  const all = complaints.length;
+  const open = complaints.filter(c => c.status==='open').length;
+  const prog = complaints.filter(c => c.status==='in-progress').length;
+  const res = complaints.filter(c => c.status==='resolved').length;
+  document.getElementById('nc-all').textContent = all;
+  document.getElementById('nc-open').textContent = open;
+  document.getElementById('nc-prog').textContent = prog;
+  document.getElementById('nc-res').textContent = res;
+}
+function updateTopbar() {
+  const open = complaints.filter(c => c.status==='open').length;
+  const prog = complaints.filter(c => c.status==='in-progress').length;
+  document.getElementById('tb-open-count').textContent = (open + prog) + ' Active';
+}
+
+// ══════════════════════════════════════════════════════
+// EXCEL EXPORT
+// ══════════════════════════════════════════════════════
+function exportPage(page) {
+  const filterMap = { all: null, open: 'open', progress: 'in-progress', resolved: 'resolved' };
+  const sf = filterMap[page];
+  const list = sf ? complaints.filter(c => c.status===sf) : [...complaints];
+  const rows = list.map((c,i) => ({
+    'S.No': i+1, 'Customer Name': c.name,
+    'Reg No': c.reg, 'Model': c.model, 'Contact': c.contact,
+    'Service Type': c.svctype, 'JC Number': c.jcno||'',
+    'Advisor': c.advisor, 'Channel': c.channel||'Arena',
+    'Date': c.date, 'Date of Delivery': c.delivery||'', 'Priority': c.priority, 'Status': c.status,
+    'Complaint': c.complaint, 'Note': c.note||'',
+    'Resolve Note': c.resolveNote||'', 'Registered': c.createdDisplay,
+    'Resolved Date': c.resolvedAt ? new Date(c.resolvedAt).toLocaleDateString('en-IN') : ''
+  }));
+  if (!rows.length) { showToast('⚠️ No data to export', false); return; }
+  // CSV export (no external library needed)
+  const headers = Object.keys(rows[0]);
+  const csv = [headers.join(','), ...rows.map(r => headers.map(h => `"${String(r[h]||'').replace(/"/g,'""')}"`).join(','))].join('\n');
+  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `HAA_Complaints_${page}_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+  showToast('📊 CSV Downloaded!', true);
+}
+
+// ══════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════
+function pageTitle(p) {
+  return {all:'📋 All Complaints',open:'🔴 Open Complaints',progress:'🟡 In Progress',resolved:'✅ Resolved Complaints'}[p]||'Complaints';
+}
+function pageSubtitle(p) {
+  const n = {all:complaints.length,open:complaints.filter(c=>c.status==='open').length,progress:complaints.filter(c=>c.status==='in-progress').length,resolved:complaints.filter(c=>c.status==='resolved').length}[p]||0;
+  return n + ' complaints';
+}
+function showToast(msg, isGrn=false) {
+  const el = document.getElementById('toast');
+  document.getElementById('toastTxt').textContent = msg;
+  el.className = 'toast show' + (isGrn?' grn':'');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
